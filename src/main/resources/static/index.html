@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122847">
+  <meta name="description" content="Practise an Indian retail IPO bid with fictional money and simulated exchange, bank and registrar updates.">
+  <title>IPO Lab · Practice account</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/mark.svg">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a href="#explore" class="brand"><img src="mark.svg" alt="">IPO Lab</a>
+      <nav aria-label="Main">
+        <a href="#explore">Explore IPOs</a>
+        <a href="#applications">My applications <span id="count">0</span></a>
+        <a href="#guide">How it works</a>
+      </nav>
+      <div class="reset"><span class="demo">Simulation</span><button type="button" id="new">New demo</button></div>
+    </div>
+  </header>
+  <main class="wrap" id="root"><h1>Loading your practice account…</h1></main>
+  <footer class="wrap">Fictional issuers and funds. No real bid, mandate or payment is sent. Closing the server clears demo data.</footer>
+  <div id="alert" role="alert" hidden></div>
+  <dialog id="reset">
+    <h2>Start a new demo?</h2>
+    <p>This browser will switch to a fresh practice account with ₹1,00,000. Its current applications will no longer be visible.</p>
+    <form method="dialog" class="buttons">
+      <button value="cancel" class="secondary">Keep current demo</button>
+      <button value="ok" class="primary">Start fresh</button>
+    </form>
+  </dialog>
+</body>
+</html>

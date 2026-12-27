@@ -1,0 +1,808 @@
+{
+  "info": {
+    "name": "IPO Lab | Indian retail applications",
+    "description": "Local Spring Boot practice account. Run one folder in sequence with Postman cookies enabled. All external institutions are simulated.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080/api"
+    },
+    {
+      "key": "applicationId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Direct bank ASBA | Partial allotment",
+      "item": [
+        {
+          "name": "01  New practice account",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/new",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BANK_ASBA-1"
+              },
+              {
+                "key": "X-Lab-Reset",
+                "value": "new"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(10000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02  Fetch issues and balances",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/desk",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(10000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03  Apply at cut-off",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/applications",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BANK_ASBA-3"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symbol\": \"SAHYADRI\",\n  \"route\": \"BANK_ASBA\",\n  \"lots\": 2,\n  \"limitPaise\": null,\n  \"consent\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase BLOCK_PENDING\", () => pm.expect(bid.phase).to.eql(\"BLOCK_PENDING\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(10000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04  Confirm block",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BANK_ASBA-4"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CONFIRM_BLOCK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase UPLOAD_PENDING\", () => pm.expect(bid.phase).to.eql(\"UPLOAD_PENDING\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(7000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05  Ack bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BANK_ASBA-5"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"ACK_BID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase READY\", () => pm.expect(bid.phase).to.eql(\"READY\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(7000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06  Close bidding",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BANK_ASBA-6"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CLOSE_BIDDING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase AWAITING_ALLOTMENT\", () => pm.expect(bid.phase).to.eql(\"AWAITING_ALLOTMENT\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(7000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07  Allot",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BANK_ASBA-7"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"ALLOT\",\n  \"allottedShares\": 150,\n  \"finalPricePaise\": 9800\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase DEBIT_PENDING\", () => pm.expect(bid.phase).to.eql(\"DEBIT_PENDING\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(7000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08  Confirm debit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BANK_ASBA-8"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CONFIRM_DEBIT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase RELEASE_PENDING\", () => pm.expect(bid.phase).to.eql(\"RELEASE_PENDING\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(7000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09  Confirm release",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BANK_ASBA-9"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CONFIRM_RELEASE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase CREDIT_PENDING\", () => pm.expect(bid.phase).to.eql(\"CREDIT_PENDING\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(8530000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10  Confirm credit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BANK_ASBA-10"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CONFIRM_CREDIT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase COMPLETE\", () => pm.expect(bid.phase).to.eql(\"COMPLETE\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(8530000));",
+                  "pm.test(\"150 shares credited\",()=>pm.expect(bid.creditedShares).to.eql(150));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Broker UPI | No allotment",
+      "item": [
+        {
+          "name": "01  New practice account",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/new",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BROKER_UPI-1"
+              },
+              {
+                "key": "X-Lab-Reset",
+                "value": "new"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(10000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02  Fetch issues and balances",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/desk",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(10000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03  Apply at cut-off",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/applications",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BROKER_UPI-3"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symbol\": \"SAHYADRI\",\n  \"route\": \"BROKER_UPI\",\n  \"lots\": 2,\n  \"limitPaise\": null,\n  \"consent\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase UPLOAD_PENDING\", () => pm.expect(bid.phase).to.eql(\"UPLOAD_PENDING\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(10000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04  Ack bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BROKER_UPI-4"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"ACK_BID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase MANDATE_PENDING\", () => pm.expect(bid.phase).to.eql(\"MANDATE_PENDING\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(10000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05  Approve mandate",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BROKER_UPI-5"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"APPROVE_MANDATE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase BLOCK_PENDING\", () => pm.expect(bid.phase).to.eql(\"BLOCK_PENDING\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(10000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06  Confirm block",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BROKER_UPI-6"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CONFIRM_BLOCK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase READY\", () => pm.expect(bid.phase).to.eql(\"READY\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(7000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07  Close bidding",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BROKER_UPI-7"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CLOSE_BIDDING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase AWAITING_ALLOTMENT\", () => pm.expect(bid.phase).to.eql(\"AWAITING_ALLOTMENT\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(7000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08  Allot",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BROKER_UPI-8"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"ALLOT\",\n  \"allottedShares\": 0,\n  \"finalPricePaise\": 9800\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase RELEASE_PENDING\", () => pm.expect(bid.phase).to.eql(\"RELEASE_PENDING\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(7000000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09  Confirm release",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/applications/{{applicationId}}/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BROKER_UPI-9"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CONFIRM_RELEASE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Successful request\", () => pm.response.to.have.status(200));",
+                  "const desk = pm.response.json();",
+                  "pm.test(\"Balance reconciles\", () => pm.expect(desk.ledgerPaise - desk.blockedPaise).to.eql(desk.availablePaise));",
+                  "const bid = desk.applications[0];",
+                  "pm.collectionVariables.set(\"applicationId\", bid.id);",
+                  "pm.test(\"Phase COMPLETE\", () => pm.expect(bid.phase).to.eql(\"COMPLETE\"));",
+                  "pm.test(\"Check available balance\", () => pm.expect(desk.availablePaise).to.eql(10000000));",
+                  "pm.test(\"Zero debit\",()=>pm.expect(bid.debitedPaise).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
